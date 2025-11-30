@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AI Draw • Talk • Chat (Browser Only)</title>
+
+<style>
+  body{font-family:system-ui,Arial;margin:0;background:#f2f2f7}
+  .container{padding:16px;display:flex;flex-wrap:wrap;gap:16px}
+  .card{background:white;border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.1);flex:1;min-width:320px}
+  canvas{border:1px solid #ccc;border-radius:8px;background:white;width:100%}
+  input[type=text]{padding:10px;border-radius:8px;border:1px solid #ccc;flex:1}
+  button{padding:10px 16px;border-radius:8px;border:1px solid #bbb;background:#fff}
+  .chatbox{height:380px;overflow-y:auto;border:1px solid #ddd;border-radius:8px;padding:10px;background:#fafafa}
+  .msg{margin:8px 0}
+  .user{color:white;background:#0a84ff;padding:8px 12px;border-radius:10px;display:inline-block}
+  .bot{color:black;background:#e5e5ea;padding:8px 12px;border-radius:10px;display:inline-block}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="card">
+    <h2>🎨 Drawing</h2>
+    <canvas id="draw" width="600" height="400"></canvas>
+    <br>
+    <button id="clear">Clear</button>
+    <button id="sendDrawing">Send Drawing</button>
+  </div>
+
+  <div class="card">
+    <h2>💬 Chat</h2>
+    <div id="chat" class="chatbox"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <input id="textInput" type="text" placeholder="Type something…">
+      <button id="sendText">Send</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🎤 Voice</h2>
+    <p id="status">Status: idle</p>
+    <button id="record">Start Recording</button>
+    <button id="stop" disabled>Stop</button>
+  </div>
+
+</div>
+
+<script>
+// -------------------
+// Drawing Tool
+// -------------------
+const canvas=document.getElementById("draw");
+const ctx=canvas.getContext("2d");
+let painting=false;
+canvas.addEventListener("pointerdown", e=>{painting=true;ctx.beginPath();ctx.moveTo(e.offsetX,e.offsetY)});
+canvas.addEventListener("pointermove", e=>{if(painting){ctx.lineTo(e.offsetX,e.offsetY);ctx.stroke()}});
+canvas.addEventListener("pointerup", ()=>painting=false);
+
+document.getElementById("clear").onclick=()=>ctx.clearRect(0,0,canvas.width,canvas.height);
+
+// -------------------
+// Chat UI
+// -------------------
+const chat=document.getElementById("chat");
+
+function addMessage(text, who){
+  let div=document.createElement("div");
+  div.className="msg";
+  let b=document.createElement("div");
+  b.className=who;
+  b.textContent=text;
+  div.appendChild(b);
+  chat.appendChild(div);
+  chat.scrollTop=chat.scrollHeight;
+}
+
+// Fake AI reply
+function fakeAIReply(userText){
+  return "I see you said: " + userText + ". (This is a local demo AI.)";
+}
+
+document.getElementById("sendText").onclick=()=>{
+  const text=document.getElementById("textInput").value.trim();
+  if(!text) return;
+  addMessage(text,"user");
+  document.getElementById("textInput").value="";
+  const reply=fakeAIReply(text);
+  addMessage(reply,"bot");
+  speak(reply);
+};
+
+// -------------------
+// Drawing → Fake AI
+// -------------------
+document.getElementById("sendDrawing").onclick=()=>{
+  addMessage("Drawing sent.","user");
+  let reply="Nice drawing! (This is a simulated response because this is browser-only.)";
+  addMessage(reply,"bot");
+  speak(reply);
+};
+
+// -------------------
+// Voice Recognition
+// -------------------
+let rec;
+const status=document.getElementById("status");
+
+if("webkitSpeechRecognition" in window){
+  rec=new webkitSpeechRecognition();
+  rec.continuous=true; rec.interimResults=false; rec.lang="en-US";
+
+  rec.onresult=(e)=>{
+    let text=e.results[e.resultIndex][0].transcript;
+    addMessage(text,"user");
+    let reply=fakeAIReply(text);
+    addMessage(reply,"bot");
+    speak(reply);
+  };
+
+  rec.onstart=()=>status.textContent="Status: recording…";
+  rec.onend=()=>status.textContent="Status: stopped";
+}
+
+document.getElementById("record").onclick=()=>{
+  if(rec){ rec.start(); document.getElementById("stop").disabled=false; }
+};
+
+document.getElementById("stop").onclick=()=>{
+  if(rec){ rec.stop(); document.getElementById("stop").disabled=true; }
+};
+
+// -------------------
+// Text-to-Speech
+// -------------------
+function speak(text){
+  const utter=new SpeechSynthesisUtterance(text);
+  speechSynthesis.speak(utter);
+}
+</script>
+
+</body>
+</html>
